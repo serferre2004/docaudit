@@ -1,6 +1,4 @@
-"""The graph's nodes.   >>> YOUR TURN <<<
-
-Tests that define "done": tests/agent/test_nodes.py (and test_graph.py, which runs them together)
+"""The graph's nodes.
 
 A node is a function ``state -> dict``: it reads what it needs and returns ONLY the keys it changes.
 LangGraph merges the dict into the state and saves a checkpoint. Every node also returns one
@@ -45,7 +43,7 @@ class AuditNodes:
         self.policy = policy or Policy()
 
     async def extract(self, state: AgentState) -> dict[str, Any]:
-        """Document text -> ``Invoice``, with Lesson 2's ``InvoiceExtractor``.
+        """Document text -> ``Invoice``, with the ``InvoiceExtractor``.
 
         Success: ``invoice`` and a trail event that says how many attempts it took.
         ``ExtractionError``: ``invoice=None`` and ``error`` explaining it. Don't raise: an
@@ -69,7 +67,7 @@ class AuditNodes:
         }
 
     async def audit(self, state: AgentState) -> dict[str, Any]:
-        """Run Lesson 4's ``audit_invoice`` on the extracted invoice.
+        """Run the tool-calling ``audit_invoice`` on the extracted invoice.
 
         Success: ``findings``, ``executions`` (``result.loop.executions``) and ``gaps`` from
         ``audit_gaps``, plus a trail event that counts the tool calls and names the findings.

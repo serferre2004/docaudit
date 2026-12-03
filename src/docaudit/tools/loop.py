@@ -1,9 +1,7 @@
-"""The tool-use loop, by hand.   >>> YOUR TURN: implement this file. <<<
-
-Tests that define "done": tests/tools/test_loop.py
+"""The tool-use loop, by hand.
 
 The whole trick fits in a few lines: the model asks, your code runs it, the result goes back in the
-history, and you call the model again. The model stays as stateless as it was in Lesson 1.
+history, and you call the model again. The model itself stays stateless.
 """
 
 from collections.abc import Sequence

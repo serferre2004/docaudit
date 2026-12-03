@@ -27,12 +27,12 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-haiku-5-5"
 
     ollama_base_url: str = "http://localhost:11434"
-    ollama_model: str = "llama3.1:8b"
+    ollama_model: str = "qwen2.5:7b"
     ollama_embedding_model: str = "nomic-embed-text"
 
     request_timeout_s: float = 120.0
 
-    # --- API (Lesson 6) ---
+    # --- HTTP API ---
     # Clients send it in the X-API-Key header. None disables auth: fine on your laptop, never
     # on a server.
     api_key: SecretStr | None = None

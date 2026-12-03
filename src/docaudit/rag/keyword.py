@@ -1,6 +1,4 @@
-"""Keyword search with BM25.   >>> YOUR TURN: implement this file. <<<
-
-Tests that define "done": tests/rag/test_keyword.py
+"""Keyword search with BM25.
 
 Embeddings can tell that "settle the bill" means "pay the invoice". BM25 doesn't know any synonyms,
 but an exact, rare term like ``AP-17`` carries a lot of weight, it needs no model, and you can

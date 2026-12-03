@@ -1,7 +1,6 @@
-"""Anthropic (Claude) backend.   >>> YOUR TURN: implement this file. <<<
+"""Anthropic (Claude) backend.
 
 Docs: https://docs.claude.com/en/api/messages  (Messages API)
-Tests that define "done": tests/llm/test_providers.py  (the ``anthropic`` ones)
 """
 
 from collections.abc import Sequence
@@ -15,7 +14,7 @@ from docaudit.llm.types import LLMError, LLMResponse, Message, ToolCall, ToolDef
 
 
 def tools_to_wire(tools: Sequence[ToolDefinition]) -> list[dict[str, Any]]:
-    """Translate tool definitions for the ``tools`` field.   >>> YOUR TURN <<<
+    """Translate tool definitions for the ``tools`` field.
 
     Each one becomes ``{"name": ..., "description": ..., "input_schema": ...}``.
     """
@@ -26,7 +25,7 @@ def tools_to_wire(tools: Sequence[ToolDefinition]) -> list[dict[str, Any]]:
 
 
 def message_to_wire(message: Message) -> dict[str, Any]:
-    """Translate one message.   >>> YOUR TURN <<<
+    """Translate one message.
 
     Requirements:
       * A plain message stays ``{"role": ..., "content": "text"}``.
@@ -68,7 +67,7 @@ def message_to_wire(message: Message) -> dict[str, Any]:
 
 
 def parse_tool_calls(content: Sequence[Any]) -> tuple[ToolCall, ...]:
-    """Turn the ``tool_use`` blocks of ``resp.content`` into ``ToolCall`` s.   >>> YOUR TURN <<<
+    """Turn the ``tool_use`` blocks of ``resp.content`` into ``ToolCall`` s.
 
     A block has ``.type``, ``.id``, ``.name`` and ``.input``. Other block types are skipped.
     """
@@ -98,7 +97,7 @@ def build_payload(
       * Include ``system`` ONLY if a non-empty system prompt was given
         (it is a top-level field, not a message).
       * Include ``temperature`` ONLY if it is not ``None``.
-      * >>> YOUR TURN (Lesson 4) <<< Build ``messages`` with ``message_to_wire``, and include
+      * Build ``messages`` with ``message_to_wire``, and include
         ``tools`` ONLY if some were given (``tools_to_wire``).
 
     Keep this a pure function: no network, no client. That is what makes it trivially testable.
@@ -132,7 +131,7 @@ class AnthropicProvider:
         ``raise ... from exc``) so no caller ever depends on a vendor exception.
       * ``response_schema`` is accepted to honor the protocol but ignored: this backend relies on
         the schema in the prompt and on the caller's validation.
-      * >>> YOUR TURN (Lesson 4) <<< Pass ``tools`` to ``build_payload`` and fill
+      * Pass ``tools`` to ``build_payload`` and fill
         ``LLMResponse.tool_calls`` with ``parse_tool_calls``.
     """
 

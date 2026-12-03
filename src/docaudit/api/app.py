@@ -1,4 +1,4 @@
-"""The FastAPI application (provided).
+"""The FastAPI application.
 
 Run it with:
 
@@ -57,7 +57,7 @@ def create_app(services: Services | None = None) -> FastAPI:
         async with _real_services(app):
             yield
 
-    app = FastAPI(title="DocAudit", version="0.6.0", lifespan=lifespan)
+    app = FastAPI(title="DocAudit", version="1.0.0", lifespan=lifespan)
     if services is not None:
         app.state.services = services
 

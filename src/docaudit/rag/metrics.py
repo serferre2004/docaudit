@@ -1,6 +1,4 @@
-"""Retrieval metrics.   >>> YOUR TURN: implement this file. <<<
-
-Tests that define "done": tests/rag/test_metrics.py
+"""Retrieval metrics.
 
 If the right clause is never retrieved, no prompt can save the answer. These metrics measure
 retrieval alone, with no LLM involved: they are fast, free and deterministic.

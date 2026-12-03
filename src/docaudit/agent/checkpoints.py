@@ -1,4 +1,4 @@
-"""Checkpointers for the graph (provided).
+"""Checkpointers for the graph.
 
 A checkpointer saves the state after every node, keyed by a *thread id*. Two things depend on it:
 

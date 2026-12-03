@@ -1,7 +1,4 @@
-"""The extractor and its repair loop.   >>> YOUR TURN: implement this file. <<<
-
-Tests that define "done": tests/extraction/test_extractor.py
-"""
+"""The extractor and its repair loop."""
 
 from pydantic import ValidationError
 

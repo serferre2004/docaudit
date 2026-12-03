@@ -1,6 +1,4 @@
-"""Hybrid search: combining rankings.   >>> YOUR TURN: implement this file. <<<
-
-Tests that define "done": tests/rag/test_hybrid.py
+"""Hybrid search: combining rankings.
 
 A cosine of 0.8 and a BM25 score of 7.3 are in different units: adding them means nothing.
 Reciprocal Rank Fusion ignores scores and uses only positions, so any rankings can be combined.

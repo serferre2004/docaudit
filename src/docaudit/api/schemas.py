@@ -1,4 +1,4 @@
-"""What goes over the wire (provided).
+"""What goes over the wire.
 
 The request models are the API's first line of defense: FastAPI validates every request against
 them and answers ``422`` before your code runs. Limits belong here, not in the handler: a

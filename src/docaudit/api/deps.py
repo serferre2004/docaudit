@@ -1,4 +1,4 @@
-"""What the endpoints share, and how they get it (provided).
+"""What the endpoints share, and how they get it.
 
 The graph, the tracker and the settings are built ONCE, when the app starts (see ``app.py``), and
 reach each request through ``Depends(get_services)``. Tests build their own ``Services`` with a

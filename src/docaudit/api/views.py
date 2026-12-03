@@ -1,7 +1,4 @@
-"""Reading a document's state from its checkpoints.   >>> YOUR TURN: implement ``load_view``. <<<
-
-Tests that define "done": tests/api/test_routes.py (every endpoint returns a view)
-"""
+"""Reading a document's state from its checkpoints."""
 
 from docaudit.agent import thread_config
 from docaudit.api.deps import Services

@@ -1,6 +1,4 @@
-"""Field-level accuracy.   >>> YOUR TURN: implement this file. <<<
-
-Tests that define "done": tests/extraction/test_metrics.py
+"""Field-level accuracy.
 
 "80% of invoices were extracted perfectly" hides everything interesting. "``due_date`` is right
 55% of the time" tells you exactly which prompt rule or schema description to improve.

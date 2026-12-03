@@ -1,4 +1,4 @@
-"""Demo endpoints (provided): the synthetic cases, to try the API without writing invoices."""
+"""Demo endpoints: the synthetic cases, to try the API without writing invoices."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
 

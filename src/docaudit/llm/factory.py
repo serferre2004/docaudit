@@ -1,7 +1,4 @@
-"""Provider factory.   >>> YOUR TURN: implement ``create_provider``. <<<
-
-Tests that define "done": tests/llm/test_providers.py  (the ``factory`` ones)
-"""
+"""Provider factory."""
 
 from docaudit.config import Settings
 from docaudit.llm.anthropic_provider import AnthropicProvider

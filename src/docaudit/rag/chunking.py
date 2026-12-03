@@ -1,6 +1,4 @@
-"""Splitting documents into retrievable chunks.   >>> YOUR TURN: implement this file. <<<
-
-Tests that define "done": tests/rag/test_chunking.py
+"""Splitting documents into retrievable chunks.
 
 Contracts already have a natural unit: the numbered clause. It is also what a citation has to
 point at, so we split along clauses and only fall back to fixed-size windows when one is too long.

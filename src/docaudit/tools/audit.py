@@ -1,9 +1,7 @@
-"""Auditing one invoice with tools.   >>> YOUR TURN: implement this file. <<<
+"""Auditing one invoice with tools.
 
-Tests that define "done": tests/tools/test_audit.py
-
-This takes the ``Invoice`` extraction already produced (Lesson 2), so a mistake here is the
-auditor's and not the extractor's. Deciding what to do about the findings is Lesson 5.
+This takes the ``Invoice`` extraction already produced, so a mistake here is the auditor's and
+not the extractor's. Deciding what to do about the findings is ``docaudit.agent``'s job.
 """
 
 from docaudit.extraction.schemas import Invoice

@@ -1,7 +1,4 @@
-"""API-key authentication.   >>> YOUR TURN: implement ``require_api_key``. <<<
-
-Tests that define "done": tests/api/test_auth.py
-"""
+"""API-key authentication."""
 
 import secrets
 from typing import Annotated

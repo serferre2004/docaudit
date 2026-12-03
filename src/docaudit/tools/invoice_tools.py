@@ -1,8 +1,6 @@
-"""The auditor's tools.   >>> YOUR TURN: implement the handlers, the ledger and the registry. <<<
+"""The auditor's tools.
 
-Tests that define "done": tests/tools/test_invoice_tools.py
-
-The input models are provided because they are part of the prompt: every ``description`` below
+The input models are part of the prompt: every ``description`` below
 reaches the model. Notice what is NOT an argument: ``check_invoice_totals`` takes nothing, because
 the tool already holds the invoice. Numbers the model doesn't have to retype can't be mistyped.
 """

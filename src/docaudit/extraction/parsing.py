@@ -1,6 +1,4 @@
-"""Getting a JSON object out of LLM text.   >>> YOUR TURN: implement this file. <<<
-
-Tests that define "done": tests/extraction/test_parsing.py
+"""Getting a JSON object out of LLM text.
 
 Even when told "reply with JSON only", models wrap it in Markdown fences or add a sentence
 before or after. This is the tolerant step between "text the model wrote" and "data we validate".
@@ -26,7 +24,7 @@ def parse_json_object(text: str) -> dict[str, Any]:
         Never let a ``json.JSONDecodeError`` escape: callers only know about ``ExtractionError``.
       * The error message must say what went wrong: it is fed back to the model to repair itself.
 
-    Keep this a pure function. Hint: look at ``json.JSONDecoder.raw_decode`` in the stdlib docs.
+    A pure function, built on ``json.JSONDecoder.raw_decode``.
     """
     brace_index = text.find("{")
     bracket_index = text.find("[")

@@ -1,6 +1,4 @@
-"""Vector search.   >>> YOUR TURN: implement this file. <<<
-
-Tests that define "done": tests/rag/test_vector.py
+"""Vector search.
 
 No vector database: for a few hundred chunks, comparing the query against every vector in a Python
 list is fast enough, and you see exactly what a vector database does before its optimizations.

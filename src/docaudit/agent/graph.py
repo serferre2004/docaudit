@@ -1,6 +1,4 @@
-"""Wiring the nodes into a graph, and running it.   >>> YOUR TURN <<<
-
-Tests that define "done": tests/agent/test_graph.py
+"""Wiring the nodes into a graph, and running it.
 
     START -> extract --(invoice?)--> audit -> decide --(escalate?)--> human_review -> record -> END
                  \\________(no invoice)_______/      \\_____________(otherwise)_____________/
@@ -74,7 +72,7 @@ def build_graph(nodes: AuditNodes, checkpointer: BaseCheckpointSaver[Any]) -> Ag
 
 
 def thread_config(document_id: str) -> RunnableConfig:
-    """One checkpoint thread per document (provided)."""
+    """One checkpoint thread per document."""
     return {"configurable": {"thread_id": document_id}}
 
 

@@ -1,7 +1,4 @@
-"""What each model call costs.   >>> YOUR TURN: implement ``cost_usd``. <<<
-
-Tests that define "done": tests/observability/test_costs.py
-"""
+"""What each model call costs."""
 
 from collections.abc import Mapping
 from decimal import Decimal

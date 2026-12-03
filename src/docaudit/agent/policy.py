@@ -1,8 +1,6 @@
-"""The decision policy: plain code, no model.   >>> YOUR TURN <<<
+"""The decision policy: plain code, no model.
 
-Tests that define "done": tests/agent/test_policy.py
-
-The model gathered the evidence in Lesson 4. Deciding what to do with it is a business rule, so it
+The model gathers the evidence with tools. Deciding what to do with it is a business rule, so it
 lives here, where it is deterministic, testable and the same for every invoice.
 """
 
@@ -30,7 +28,7 @@ def _compare_strings(str_a: str, str_b: str) -> bool:
 def audit_gaps(invoice: Invoice, executions: Sequence[ToolExecution]) -> list[str]:
     """List the checks the audit should have made but that can't be confirmed.
 
-    Lesson 4 showed that the model sometimes skips a step, or checks the wrong thing. A finding it
+    Small models sometimes skip a step, or checks the wrong thing. A finding it
     didn't record is invisible; a check it didn't make is detectable, because the executions say
     exactly what ran. Each gap is one sentence a reviewer can read.
 
