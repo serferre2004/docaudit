@@ -27,23 +27,17 @@ async def run_tool_loop(
 ) -> ToolLoopResult:
     """Call the model, running the tools it asks for, until it answers without asking for any.
 
-    Requirements:
-      * ``max_turns < 1`` raises ``ValueError``. A turn is one call to the model.
-      * Work on a copy of ``messages``: the caller's list must not change.
-      * Each turn calls ``provider.complete`` with ``system``, ``temperature``, ``max_tokens`` and
-        ``tools=registry.definitions``, and adds up ``usage``.
-      * A reply with ``stop_reason`` in ``TRUNCATED_STOP_REASONS`` raises ``ToolLoopError``: its
-        text or tool arguments may be cut off, so neither can be trusted.
-      * A reply with no ``tool_calls`` ends the loop and returns a ``ToolLoopResult``. Decide this
-        by looking at ``tool_calls``, NOT ``stop_reason``: Ollama reports ``"stop"`` either way.
-      * Otherwise:
-          1. Append the reply as an ``assistant`` message, with its text and ``tool_calls``.
-          2. Run EVERY call with ``registry.execute``, in order, and keep a ``ToolExecution`` for
-             each. A model can ask for several at once, and each one must get its answer.
-          3. Append ONE ``user`` message with all the ``tool_results``.
-      * Turns run out -> raise ``ToolLoopError`` saying how many turns were made. A model that
-        keeps asking must not run (and bill you) forever.
-      * ``LLMError`` is not caught.
+    * Each turn is one model call with ``tools=registry.definitions``; ``usage`` adds up all of
+      them. The caller's ``messages`` list is not changed.
+    * A reply without ``tool_calls`` ends the loop. This looks at ``tool_calls``, not
+      ``stop_reason``: Ollama reports ``"stop"`` either way.
+    * Otherwise every call is executed, in order, and all the results go back in ONE ``user``
+      message: a model can ask for several at once, and each one must get its answer.
+    * A truncated reply (``TRUNCATED_STOP_REASONS``) raises ``ToolLoopError``: its text or tool
+      arguments may be cut off.
+    * Running out of turns raises ``ToolLoopError``: a model that keeps asking must not run (and
+      bill you) forever. ``max_turns`` below 1 raises ``ValueError``.
+    * ``LLMError`` propagates.
     """
     if max_turns < 1:
         raise ValueError(f"max_turns must be at least 1, {max_turns} got")

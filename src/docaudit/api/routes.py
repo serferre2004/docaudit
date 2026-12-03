@@ -39,11 +39,9 @@ def _not_found(document_id: str) -> HTTPException:
 async def submit_document(body: SubmitDocument, services: ServicesDep) -> DocumentView:
     """Run a new document and return its view.
 
-    Requirements:
-      * ``409`` if the document id was already submitted (``load_view`` isn't ``None``), or if
-        its lock is held right now (``lock.locked()``): answer at once, don't queue behind it.
-      * Otherwise hold the lock, run it with ``run_document`` inside ``track_document`` so its
-        model calls are attributed to it, and return ``201`` with the view.
+    Answers ``409`` at once, without queueing, if the id was already submitted or is being
+    processed right now. Otherwise runs it under the document's lock, with its model calls
+    attributed to it, and returns ``201`` with the view.
     """
     lock = services.locks.lock_for(body.document_id)
     if lock.locked():
@@ -62,10 +60,8 @@ async def submit_document(body: SubmitDocument, services: ServicesDep) -> Docume
 async def stream_document(body: SubmitDocument, services: ServicesDep) -> StreamingResponse:
     """Like ``submit_document``, but answer at once and send the steps as Server-Sent Events.
 
-    Requirements:
-      * The same two ``409`` checks, BEFORE streaming starts: once the first byte is sent the
-        status code is ``200`` and can't change.
-      * Return ``StreamingResponse(document_events(...), media_type="text/event-stream")``.
+    The ``409`` checks run before streaming starts: once the first byte is sent the status is
+    ``200`` and can't change.
     """
     lock = services.locks.lock_for(body.document_id)
     if lock.locked():
@@ -96,11 +92,9 @@ async def review_document(
 ) -> DocumentView:
     """Resume a waiting document with a human's decision.
 
-    Requirements:
-      * ``404`` if the document is unknown; ``409`` if it isn't waiting for a human.
-      * Two reviewers at once must not both win: ``409`` if the lock is
-        held, and check the status INSIDE the lock, so the second one sees ``done``.
-      * ``resume_document`` and return the view.
+    ``404`` if the document is unknown, ``409`` if it isn't waiting for a human. Two reviewers at
+    once can't both win: the status is checked again inside the lock, so the second one sees
+    ``done`` and gets ``409``.
     """
     lock = services.locks.lock_for(document_id)
     if lock.locked():

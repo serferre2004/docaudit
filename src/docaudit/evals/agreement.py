@@ -36,14 +36,13 @@ class Agreement(BaseModel):
 def judge_agreement(pairs: Sequence[tuple[Verdict, Verdict]]) -> Agreement:
     """Score ``(truth, judge)`` pairs.
 
-    Requirements:
-      * No pairs: every field is 0.
-      * ``accuracy`` is the observed agreement; ``kappa`` follows the formula above, over
-        ``LABELS``.
-      * If ``pe`` is 1 (both raters used one and the same label for everything), kappa is
-        undefined: return 0.0. The set can't show that the judge tells the labels apart, and a gate
-        must not trust a number it couldn't compute.
-      * ``false_supported`` and ``false_unsupported`` count the two kinds of mistake.
+    * With no pairs every field is 0.
+    * ``accuracy`` is the observed agreement; ``kappa`` follows the formula above, over
+      ``LABELS``.
+    * If ``pe`` is 1 (both raters used one and the same label for everything) kappa is undefined
+      and reported as 0.0: the set can't show that the judge tells the labels apart, and a gate
+      must not trust a number that couldn't be computed.
+    * ``false_supported`` and ``false_unsupported`` count the two kinds of mistake.
     """
     if not pairs:
         return Agreement(cases=0, accuracy=0.0, kappa=0.0, false_supported=0, false_unsupported=0)

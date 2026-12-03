@@ -43,18 +43,17 @@ def check_gate(
 ) -> list[Violation]:
     """Every way ``current`` breaks ``rules``, in rule order. An empty list means it passes.
 
-    Requirements:
-      * A ruled metric missing from ``current`` is a ``missing`` violation, and nothing else is
-        checked for that rule. A suite that silently stops reporting must not pass.
-      * ``limit``: with ``higher_is_better``, below the limit is a ``limit`` violation; otherwise,
-        above it.
-      * Regression, only if ``baseline`` has the metric: with ``higher_is_better``, below
-        ``baseline - tolerance`` is a ``regression``; otherwise, above ``baseline + tolerance``.
-      * One rule can give both a ``limit`` and a ``regression`` violation.
-      * Allow ``EPSILON`` of float noise in every comparison.
-      * Metrics no rule mentions are not checked.
-      * ``detail`` is for a person reading the CI log: say the value and what it was compared
-        with, e.g. ``"0.700 < baseline 0.773 - tolerance 0.050"``.
+    * A ruled metric missing from ``current`` is a ``missing`` violation, and nothing else is
+      checked for that rule: a suite that silently stops reporting must not pass.
+    * ``limit``: with ``higher_is_better``, a value below it is a ``limit`` violation; otherwise,
+      a value above it.
+    * Regression, only when ``baseline`` has the metric: with ``higher_is_better``, below
+      ``baseline - tolerance``; otherwise, above ``baseline + tolerance``.
+    * One rule can give both a ``limit`` and a ``regression`` violation.
+    * Every comparison allows ``EPSILON`` of float noise.
+    * Metrics no rule mentions are not checked.
+    * ``detail`` is written for a person reading the CI log, e.g.
+      ``"0.700 < baseline 0.773 - tolerance 0.050"``.
     """
     violations: list[Violation] = []
     for rule in rules:

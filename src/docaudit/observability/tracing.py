@@ -122,16 +122,14 @@ class TracingProvider:
     ) -> LLMResponse:
         """Forward the call unchanged, and record it.
 
-        Requirements:
-          * Pass every argument through to ``inner.complete`` and return its response untouched.
-          * Measure the latency with ``time.perf_counter()`` (wall-clock time can jump), in ms.
-          * Record one ``LLMCall`` in the tracker, with the document from ``current_document``,
-            the model the RESPONSE reports, its usage, and ``cost_usd(..., self.prices)``.
-          * If ``inner`` raises ``LLMError``: record the call anyway (``model`` = ``"unknown"``,
-            empty usage, ``cost_usd`` = 0, ``error`` = the message), then re-raise it. Failed
-            calls are the ones you most need to see.
-          * Log one line per call on ``logger`` (``docaudit.llm``) with ``extra=`` holding the
-            call's fields, so a JSON log formatter can index them. Warning level for errors.
+        * Latency is measured with ``time.perf_counter()`` (wall-clock time can jump), in ms.
+        * One ``LLMCall`` is recorded per call, attributed to ``current_document``, with the
+          model the response reports, its usage and its cost.
+        * A call that raises ``LLMError`` or is cancelled is recorded too, with model
+          ``"unknown"``, empty usage and the error, then re-raised. Failed calls are the ones
+          you most need to see.
+        * Each call is logged on ``docaudit.llm`` with its fields in ``extra``, so a JSON log
+          formatter can index them; failures at warning level.
         """
         start = time.perf_counter()
         try:

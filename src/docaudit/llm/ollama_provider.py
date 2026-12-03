@@ -35,14 +35,11 @@ def tools_to_wire(tools: Sequence[ToolDefinition]) -> list[dict[str, Any]]:
 def message_to_wire(message: Message) -> list[dict[str, Any]]:
     """Translate one message into one or MORE wire messages.
 
-    Requirements:
-      * A plain message becomes ``[{"role": ..., "content": "text"}]``.
-      * An ``assistant`` message with ``tool_calls`` keeps its text in ``content`` and adds
-        ``"tool_calls": [{"function": {"name": ..., "arguments": ...}}, ...]``.
-      * Each tool result becomes its OWN message:
-        ``{"role": "tool", "tool_name": ..., "content": ...}``. Ollama has no error flag, so when
-        ``is_error`` is true prefix the content with ``"ERROR: "``: it's the only way the model
-        finds out.
+    * A plain message becomes ``[{"role": ..., "content": "text"}]``.
+    * An ``assistant`` message with ``tool_calls`` keeps its text and adds ``"tool_calls"``.
+    * Each tool result becomes its OWN ``{"role": "tool", ...}`` message. Ollama has no error
+      flag, so an error result is prefixed with ``"ERROR: "``: it's the only way the model finds
+      out.
     """
     wire_messages: list[dict[str, Any]] = []
     if not (message.tool_results or message.tool_calls):
@@ -127,19 +124,10 @@ def build_payload(
 class OllamaProvider:
     """Implements the ``LLMProvider`` protocol.
 
-    Requirements:
-      * ``name`` class attribute equal to ``"ollama"``.
-      * ``__init__(self, *, base_url, model, timeout_s=120.0, transport=None)`` creates an
-        ``httpx.AsyncClient(base_url=..., timeout=..., transport=...)``. The ``transport``
-        argument exists purely so tests can inject ``httpx.MockTransport``.
-      * ``complete`` POSTs the payload to ``/api/chat`` and returns an ``LLMResponse``.
-          - Response text:   ``data["message"]["content"]``
-          - Token counts:    ``prompt_eval_count`` / ``eval_count`` (may be missing -> 0)
-          - Stop reason:     ``done_reason``
-      * Any ``httpx.HTTPError`` (including non-2xx via ``raise_for_status``) becomes ``LLMError``.
-      * ``aclose()`` closes the client. Think: who is responsible for calling it?
-      * Pass ``tools`` to ``build_payload`` and fill
-        ``LLMResponse.tool_calls`` with ``parse_tool_calls``.
+    * ``complete`` POSTs to ``/api/chat``. Missing token counts are reported as 0.
+    * Every ``httpx.HTTPError``, including a non-2xx status, becomes ``LLMError``.
+    * ``transport`` exists so tests can inject ``httpx.MockTransport``.
+    * Whoever creates the provider calls ``aclose()``.
     """
 
     name = "ollama"

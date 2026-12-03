@@ -14,10 +14,8 @@ from docaudit.rag.schemas import Chunk, SearchHit
 def cosine_similarity(a: Sequence[float], b: Sequence[float]) -> float:
     """Return the cosine of the angle between two vectors, from -1.0 to 1.0.
 
-    Requirements:
-      * Vectors of different lengths raise ``ValueError``: they came from different models, so
-        any number returned would be meaningless.
-      * If either vector is all zeros the cosine is undefined: return ``0.0``.
+    Vectors of different lengths raise ``ValueError``: they came from different models, so any
+    number would be meaningless. An all-zero vector gives ``0.0``: the cosine is undefined.
     """
     if len(a) != len(b):
         raise ValueError(f"vectors of different lengths: {len(a)} != {len(b)}")
@@ -32,15 +30,10 @@ def cosine_similarity(a: Sequence[float], b: Sequence[float]) -> float:
 class VectorIndex:
     """An in-memory index that ranks chunks by cosine similarity. Implements ``Retriever``.
 
-    Requirements:
-      * ``__init__(self, embedder)`` starts empty.
-      * ``add(chunks)`` embeds every ``chunk.search_text`` (NOT ``chunk.text``) with ONE call to
-        ``embedder.embed`` and appends to the index. No chunks means no call: embeddings cost
-        time or money.
-      * ``search(query, k=5)``:
-          - ``k < 1`` raises ``ValueError``.
-          - Empty index returns ``[]`` without embedding the query.
-          - Returns the ``k`` best ``SearchHit`` s, highest score first. Ties keep insertion order.
+    ``add`` embeds every ``chunk.search_text`` (not ``chunk.text``) in ONE call to the embedder,
+    and makes no call for no chunks: embeddings cost time or money. ``search`` returns the ``k``
+    best hits, highest first, ties in insertion order; an empty index returns ``[]`` without
+    embedding the query.
     """
 
     def __init__(self, embedder: Embedder) -> None:

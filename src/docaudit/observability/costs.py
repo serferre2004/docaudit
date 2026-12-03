@@ -32,11 +32,10 @@ PRICES: dict[str, Price] = {
 def cost_usd(model: str, usage: Usage, prices: Mapping[str, Price] = PRICES) -> Decimal | None:
     """The cost of one call, or ``None`` if ``model`` has no price.
 
-    Requirements:
-      * ``input_tokens`` at the input price plus ``output_tokens`` at the output price, both per
-        MILLION tokens. Use ``Decimal`` all the way: money in floats drifts.
-      * Unknown model -> ``None``, not ``0``: "we don't know" and "free" are different answers.
-      * Don't round here. Rounding each call and then adding loses money; round where you show it.
+    Prices are per MILLION tokens, and the math is ``Decimal`` all the way: money in floats
+    drifts. An unknown model gives ``None``, not ``0``: "we don't know" and "free" are different
+    answers. Nothing is rounded here: rounding each call and then adding loses money, so round
+    where it is shown.
     """
     if model not in prices:
         return None

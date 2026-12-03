@@ -37,15 +37,10 @@ def sse(event: str, data: BaseModel) -> str:
 async def document_events(services: Services, document_id: str, text: str) -> AsyncIterator[str]:
     """Run a document and yield its events as they happen.
 
-    Requirements:
-      * Hold the document's lock for the whole run, and attribute the calls with
-        ``track_document``, exactly as ``submit_document`` does.
-      * ``services.graph.astream(<same input as run_document>, thread_config(document_id),
-        stream_mode="updates")`` yields one dict per finished node: ``{node_name: update}``. For
-        every ``TrailEvent`` in ``update["trail"]``, yield a ``step`` event (``StepEvent``).
-        Skip the ``"__interrupt__"`` key: that is the pause, not a node.
-      * When the stream ends, yield one ``done`` event with the ``load_view`` of the document.
-      * If the model fails mid-run, yield one ``error`` event instead: the status is already 200.
+    Holds the document's lock for the whole run and attributes its model calls to it, like
+    ``submit_document``. Yields one ``step`` event per trail entry of each finished node, then
+    one ``done`` event with the document's view. If the model fails mid-run it yields one
+    ``error`` event instead: the status is already ``200``, too late for a ``503``.
     """
     lock = services.locks.lock_for(document_id)
     async with lock:

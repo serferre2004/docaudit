@@ -16,25 +16,16 @@ from docaudit.llm.types import Message, Usage
 class InvoiceExtractor:
     """Turns invoice text into a validated ``Invoice``, repairing the model's mistakes.
 
-    Requirements:
-      * ``__init__(self, provider, *, max_attempts=3, max_tokens=2048)`` stores its arguments.
-        The extractor does NOT own the provider: whoever created the provider closes it.
-      * ``extract(document)`` runs this loop, at most ``max_attempts`` times:
-          1. Call ``provider.complete`` with the prompt from ``build_extraction_prompt``,
-             ``temperature=0.0``, ``max_tokens`` and the ``Invoice`` JSON schema as
-             ``response_schema``.
-          2. ``parse_json_object`` the reply, then ``Invoice.model_validate`` the result.
-          3. Valid -> return an ``ExtractionResult`` with the invoice, the attempt number and the
-             ``Usage`` summed over ALL attempts (repairs cost tokens too).
-          4. Invalid (``ExtractionError`` from parsing or ``ValidationError`` from Pydantic) ->
-             append the model's reply as an ``assistant`` message, then the repair message
-             (``build_repair_message`` with the error text; use ``format_validation_error`` for
-             ``ValidationError``), and try again.
-      * ``max_attempts`` below 1 raises ``ValueError``: no attempt could ever succeed.
-      * When attempts run out, raise ``ExtractionError`` saying how many attempts were made
-        and what the last error was (chain it with ``from``).
-      * Do NOT catch ``LLMError``: a provider failure is not the model's mistake, retrying it
-        here would hide outages (and the Anthropic SDK already retries transient errors).
+    ``extract(document)`` asks the model at ``temperature=0.0`` with the ``Invoice`` schema as
+    ``response_schema``, then parses and validates the reply. An invalid reply goes back to the
+    model, with what was wrong, as a repair turn, up to ``max_attempts`` calls in all. The result
+    carries the attempt count and the ``Usage`` of every attempt: repairs cost tokens too.
+
+    * When attempts run out it raises ``ExtractionError`` with the count and the last error.
+    * ``LLMError`` is not caught: a provider failure is not the model's mistake, and retrying it
+      here would hide outages (the Anthropic SDK already retries transient errors).
+    * ``max_attempts`` below 1 raises ``ValueError``: no attempt could ever succeed.
+    * The extractor doesn't own the provider: whoever created it closes it.
     """
 
     def __init__(

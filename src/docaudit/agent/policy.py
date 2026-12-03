@@ -32,7 +32,7 @@ def audit_gaps(invoice: Invoice, executions: Sequence[ToolExecution]) -> list[st
     didn't record is invisible; a check it didn't make is detectable, because the executions say
     exactly what ran. Each gap is one sentence a reviewer can read.
 
-    Requirements, in this order:
+    Checked in this order:
       * The vendor: at least one SUCCESSFUL (``not is_error``) ``lookup_vendor`` call whose
         ``name`` equals the invoice's ``vendor_name``, ignoring case and surrounding spaces.
         Otherwise one gap naming the vendor.
@@ -87,7 +87,7 @@ def decide(
 ) -> Decision:
     """Turn the evidence into ``approve``, ``flag`` or ``escalate``. First matching rule wins.
 
-    Requirements:
+    Rules, in order:
       1. Any finding -> ``flag``. Reasons: one per finding, ``"CODE: detail"``, followed by the
          gaps (a reviewer should know what wasn't checked, too). A known problem doesn't need a
          human to decide: the invoice goes back to the vendor.

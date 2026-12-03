@@ -13,16 +13,14 @@ from docaudit.extraction.schemas import ExtractionError
 def parse_json_object(text: str) -> dict[str, Any]:
     """Return the first JSON *object* found in ``text``.
 
-    Requirements:
-      * Accept a bare object: ``'{"a": 1}'``.
-      * Accept an object inside a Markdown fence (with or without the ``json`` tag).
-      * Accept an object surrounded by prose: ``'Sure! {"a": 1} Hope this helps.'``.
-      * Only the FIRST JSON value counts: ``'{"a": 1} and {"b": 2}'`` gives ``{"a": 1}``, and
-        ``'[{"a": 1}]'`` is an error because that first value is a list, not an object.
-      * Raise ``ExtractionError`` (from ``docaudit.extraction.schemas``) when there is no JSON
-        value, when it is malformed, or when it is not an object.
-        Never let a ``json.JSONDecodeError`` escape: callers only know about ``ExtractionError``.
-      * The error message must say what went wrong: it is fed back to the model to repair itself.
+    Accepts a bare object, an object inside a Markdown fence, or one surrounded by prose
+    (``'Sure! {"a": 1} Hope this helps.'``). Only the first JSON value counts:
+    ``'{"a": 1} and {"b": 2}'`` gives ``{"a": 1}``, and ``'[{"a": 1}]'`` is an error because
+    that value is a list.
+
+    Raises ``ExtractionError`` when there is no JSON value, it is malformed, or it is not an
+    object; ``json.JSONDecodeError`` never escapes. The message says what went wrong, because it
+    is fed back to the model to repair its answer.
 
     A pure function, built on ``json.JSONDecoder.raw_decode``.
     """

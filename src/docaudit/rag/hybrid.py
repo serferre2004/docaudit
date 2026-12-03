@@ -15,12 +15,9 @@ def reciprocal_rank_fusion(
 ) -> list[SearchHit]:
     """Merge several rankings into one.
 
-    Requirements:
-      * A chunk's score is the sum, over the rankings where it appears, of
-        ``1 / (constant + rank)``, with ``rank`` starting at 1.
-      * Chunks are identified by ``chunk.id``; each appears once in the result.
-      * Return ``SearchHit`` s carrying the new score, highest first. Ties keep the order of first
-        appearance.
+    A chunk's score is the sum, over the rankings where it appears, of
+    ``1 / (constant + rank)``, with ``rank`` starting at 1. Chunks are identified by
+    ``chunk.id`` and appear once, highest score first; ties keep the order of first appearance.
     """
     chunks: dict[str, Chunk] = {}
     scores: dict[str, float] = {}
@@ -38,12 +35,8 @@ def reciprocal_rank_fusion(
 class HybridRetriever:
     """Fuses several retrievers. Implements ``Retriever``.
 
-    Requirements:
-      * ``__init__(self, retrievers, *, candidates=20)``: an empty ``retrievers`` raises
-        ``ValueError``.
-      * ``search(query, k=5)``: ``k < 1`` raises ``ValueError``. Asks each retriever for
-        ``max(candidates, k)`` hits, fuses them with ``reciprocal_rank_fusion`` and returns the
-        top ``k``.
+    ``search(query, k)`` asks each retriever for ``max(candidates, k)`` hits, fuses them with
+    ``reciprocal_rank_fusion`` and returns the top ``k``.
 
     Why ask for more than ``k``? A chunk ranked 8th by both retrievers can beat one ranked 1st by
     only one of them, but only if fusion gets to see it. More candidates also let in more noise

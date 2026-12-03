@@ -19,14 +19,12 @@ from collections.abc import Sequence
 def escape_tags(text: str, tags: Sequence[str]) -> str:
     """Return ``text`` with every opening or closing tag named in ``tags`` made inert.
 
-    Requirements:
-      * A tag is ``<name>`` or ``</name>``, in any case (``</DOCUMENT>``), with optional whitespace
-        inside the brackets (``< / document >``) and optional attributes (``<chunk id="x">``).
-      * Make it inert by replacing ITS ``<`` with ``&lt;`` and ITS ``>`` with ``&gt;``. Keep the
-        rest of the tag as it was: the model still reads the words, they just can't close anything.
-      * Only the names in ``tags``: ``<b>``, ``a < b > c`` and ``<documents>`` (another word) stay
-        exactly as they are.
-      * No tags, or ``tags`` empty: return ``text`` unchanged.
+    * A tag is ``<name>`` or ``</name>`` in any case (``</DOCUMENT>``), with optional whitespace
+      inside the brackets (``< / document >``) and optional attributes (``<chunk id="x">``).
+    * Only its ``<`` and ``>`` are replaced, by ``&lt;`` and ``&gt;``: the model still reads the
+      words, they just can't close anything.
+    * Other text is untouched: ``<b>``, ``a < b > c`` and ``<documents>`` (another word) stay as
+      they are.
     """
     if not tags:
         return text

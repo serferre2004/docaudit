@@ -27,14 +27,11 @@ def tools_to_wire(tools: Sequence[ToolDefinition]) -> list[dict[str, Any]]:
 def message_to_wire(message: Message) -> dict[str, Any]:
     """Translate one message.
 
-    Requirements:
-      * A plain message stays ``{"role": ..., "content": "text"}``.
-      * An ``assistant`` message with ``tool_calls`` has a LIST of blocks as its ``content``: a
-        ``{"type": "text", "text": ...}`` block ONLY if the text isn't empty (the API rejects empty
-        text blocks), then one ``{"type": "tool_use", "id": ..., "name": ..., "input": ...}`` per
-        call.
-      * A ``user`` message with ``tool_results`` has one block per result:
-        ``{"type": "tool_result", "tool_use_id": ..., "content": ..., "is_error": ...}``.
+    * A plain message stays ``{"role": ..., "content": "text"}``.
+    * An ``assistant`` message with ``tool_calls`` gets a LIST of blocks: a text block only if
+      the text isn't empty (the API rejects empty text blocks), then one ``tool_use`` block per
+      call.
+    * A ``user`` message with ``tool_results`` gets one ``tool_result`` block per result.
     """
     wire_messages: dict[str, Any]
     content: list[dict[str, Any]]
@@ -91,16 +88,10 @@ def build_payload(
 ) -> dict[str, Any]:
     """Translate our neutral types into the kwargs for ``client.messages.create``.
 
-    Requirements:
-      * Always include ``model``, ``max_tokens`` and ``messages``
-        (each message becomes ``{"role": ..., "content": ...}``).
-      * Include ``system`` ONLY if a non-empty system prompt was given
-        (it is a top-level field, not a message).
-      * Include ``temperature`` ONLY if it is not ``None``.
-      * Build ``messages`` with ``message_to_wire``, and include
-        ``tools`` ONLY if some were given (``tools_to_wire``).
+    ``system``, ``temperature`` and ``tools`` are included only when given. ``system`` is a
+    top-level field in this API, not a message.
 
-    Keep this a pure function: no network, no client. That is what makes it trivially testable.
+    A pure function, with no network and no client, so it is trivially testable.
     """
     base_dict = {
         "model": model,
@@ -119,20 +110,12 @@ def build_payload(
 class AnthropicProvider:
     """Implements the ``LLMProvider`` protocol (see ``docaudit/llm/base.py``).
 
-    Requirements:
-      * ``name`` class attribute equal to ``"anthropic"``.
-      * ``__init__(self, *, api_key: str, model: str, timeout_s: float = 120.0)`` creates an
-        ``anthropic.AsyncAnthropic`` client (look at its ``timeout`` and ``max_retries`` args).
-      * ``complete`` builds the payload, awaits ``client.messages.create(**payload)`` and returns
-        an ``LLMResponse``.
-          - ``resp.content`` is a LIST OF BLOCKS, not a string. Join the text blocks.
-          - Map ``resp.usage`` to our ``Usage`` and ``resp.stop_reason`` to ``stop_reason``.
-      * Any ``anthropic.APIError`` must be re-raised as our ``LLMError`` (keep the cause with
-        ``raise ... from exc``) so no caller ever depends on a vendor exception.
-      * ``response_schema`` is accepted to honor the protocol but ignored: this backend relies on
-        the schema in the prompt and on the caller's validation.
-      * Pass ``tools`` to ``build_payload`` and fill
-        ``LLMResponse.tool_calls`` with ``parse_tool_calls``.
+    * ``resp.content`` is a list of blocks: the text blocks are joined into ``text`` and the
+      ``tool_use`` blocks become ``tool_calls``.
+    * Every ``anthropic.APIError`` is re-raised as ``LLMError``, so no caller depends on a
+      vendor exception.
+    * ``response_schema`` is accepted to honor the protocol but ignored: this backend relies on
+      the schema in the prompt and on the caller's validation.
     """
 
     name = "anthropic"

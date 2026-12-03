@@ -17,12 +17,11 @@ async def require_api_key(
 ) -> None:
     """Let the request through only with the right key in ``X-API-Key``.
 
-    Requirements:
-      * ``settings.api_key`` is ``None``: auth is off, let everything through.
-      * Missing or wrong key: ``401`` with a ``WWW-Authenticate: ApiKey`` header. Don't say which
-        of the two it was.
-      * Compare with ``secrets.compare_digest``, not ``==``: ``==`` stops at the first different
-        character, and how long it takes tells an attacker how many characters were right.
+    * With no ``settings.api_key`` configured, auth is off and every request passes.
+    * A missing or wrong key gets ``401`` with ``WWW-Authenticate: ApiKey``. The response doesn't
+      say which of the two it was.
+    * Keys are compared with ``secrets.compare_digest``: ``==`` stops at the first different
+      character, and how long it takes tells an attacker how many characters were right.
     """
     expected_key = services.settings.api_key
     if expected_key is None:
