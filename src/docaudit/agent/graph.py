@@ -1,6 +1,4 @@
-"""Wiring the nodes into a graph, and running it.   >>> YOUR TURN <<<
-
-Tests that define "done": tests/agent/test_graph.py
+"""Wiring the nodes into a graph, and running it.
 
     START -> extract --(invoice?)--> audit -> decide --(escalate?)--> human_review -> record -> END
                  \\________(no invoice)_______/      \\_____________(otherwise)_____________/
@@ -44,12 +42,11 @@ def route_after_decide(state: AgentState) -> str:
 def build_graph(nodes: AuditNodes, checkpointer: BaseCheckpointSaver[Any]) -> AgentGraph:
     """Build and compile the graph in the diagram above.
 
-    Requirements:
-      * A ``StateGraph(AgentState)`` with five nodes named ``extract``, ``audit``, ``decide``,
-        ``human_review`` and ``record``, using the methods of ``nodes``.
-      * The fixed and conditional edges in the diagram. Pass the list of possible destinations
-        to ``add_conditional_edges`` so the graph can be validated (and drawn) before it runs.
-      * ``compile(checkpointer=checkpointer)``: without one, ``interrupt`` can't work.
+    * Five nodes, ``extract``, ``audit``, ``decide``, ``human_review`` and ``record``, backed by
+      the methods of ``nodes``.
+    * Conditional edges list their possible destinations, so the graph is validated (and can be
+      drawn) before it runs.
+    * Compiled with ``checkpointer``: ``interrupt`` needs one to pause and resume.
     """
     builder = StateGraph(AgentState)
     node_list = [
@@ -74,19 +71,15 @@ def build_graph(nodes: AuditNodes, checkpointer: BaseCheckpointSaver[Any]) -> Ag
 
 
 def thread_config(document_id: str) -> RunnableConfig:
-    """One checkpoint thread per document (provided)."""
+    """One checkpoint thread per document."""
     return {"configurable": {"thread_id": document_id}}
 
 
 async def run_document(app: AgentGraph, document_id: str, document: str) -> AgentOutcome:
     """Run a document from the start, on the thread ``document_id``.
 
-    Requirements:
-      * ``ainvoke`` the graph with ``document_id``, ``document`` and an empty ``trail``, and
-        ``thread_config(document_id)``.
-      * If the result has the key ``"__interrupt__"``, the graph is waiting for a human: return
-        ``status="waiting_for_human"`` with the decision. Otherwise ``status="done"`` with the
-        decision and the record.
+    Returns ``status="waiting_for_human"`` with the decision when the graph paused for a person,
+    or ``status="done"`` with the decision and the record.
     """
 
     result = await app.ainvoke(
@@ -107,12 +100,8 @@ async def run_document(app: AgentGraph, document_id: str, document: str) -> Agen
 async def resume_document(app: AgentGraph, document_id: str, human: HumanDecision) -> AgentOutcome:
     """Give a waiting document its human decision and let the graph finish.
 
-    Requirements:
-      * First check that the thread is actually waiting: ``(await app.aget_state(config))``
-        has non-empty ``interrupts``. If not, raise ``ValueError``: resuming a thread that isn't
-        paused would silently start it over.
-      * ``ainvoke(Command(resume=human.model_dump()), config)`` and return the outcome, exactly
-        as ``run_document`` does.
+    Raises ``ValueError`` if the thread is not paused: resuming one that isn't would silently
+    start it over. Returns the outcome the same way ``run_document`` does.
     """
     state = await app.aget_state(config=thread_config(document_id))
     if len(state.interrupts) == 0:

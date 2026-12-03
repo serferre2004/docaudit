@@ -1,7 +1,4 @@
-"""Reading a document's state from its checkpoints.   >>> YOUR TURN: implement ``load_view``. <<<
-
-Tests that define "done": tests/api/test_routes.py (every endpoint returns a view)
-"""
+"""Reading a document's state from its checkpoints."""
 
 from docaudit.agent import thread_config
 from docaudit.api.deps import Services
@@ -13,13 +10,10 @@ async def load_view(services: Services, document_id: str) -> DocumentView | None
 
     The checkpointer is the source of truth: no separate "documents" table that could disagree.
 
-    Requirements:
-      * ``await services.graph.aget_state(thread_config(document_id))``. An unknown thread comes
-        back with empty ``values``: return ``None``.
-      * ``status``: ``waiting_for_human`` if the snapshot has ``interrupts``; ``done`` if the
-        values hold a ``record``; otherwise ``running`` (still going, or died half way).
-      * ``decision`` and ``record`` from the values when present, and ``usage`` from
-        ``services.tracker.summary(document_id)``.
+    Returns ``None`` for an unknown document. ``status`` is ``waiting_for_human`` if the graph is
+    paused at an interrupt, ``done`` if a record was written, and ``running`` otherwise (still
+    going, or died half way: ``POST /documents/{id}/retry`` finishes it). ``usage`` comes from
+    the tracker.
     """
     state = await services.graph.aget_state(thread_config(document_id))
     if not state.values:

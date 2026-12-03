@@ -8,7 +8,7 @@ These models do double duty:
 
 The schema checks *shape*, not *business rules*. A total that doesn't add up is still a valid
 ``Invoice``: we record what the document SAYS. Catching the wrong total is the auditor's job
-(Phase 4), and it can only do that if extraction didn't "fix" the number.
+(``docaudit.tools``), and it can only do that if extraction didn't "fix" the number.
 """
 
 from datetime import date

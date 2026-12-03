@@ -1,6 +1,4 @@
-"""Keyword search with BM25.   >>> YOUR TURN: implement this file. <<<
-
-Tests that define "done": tests/rag/test_keyword.py
+"""Keyword search with BM25.
 
 Embeddings can tell that "settle the bill" means "pay the invoice". BM25 doesn't know any synonyms,
 but an exact, rare term like ``AP-17`` carries a lot of weight, it needs no model, and you can
@@ -28,10 +26,9 @@ from docaudit.rag.schemas import Chunk, SearchHit
 def tokenize(text: str) -> list[str]:
     """Split ``text`` into lowercase terms, keeping identifiers in one piece.
 
-    Requirements:
-      * Terms are runs of letters and digits (accented letters too).
-      * ``.`` and ``-`` stay only BETWEEN letters or digits, so ``"Clause 4.2, form AP-17!"`` gives
-        ``["clause", "4.2", "form", "ap-17"]``. Everything else separates terms.
+    Terms are runs of letters and digits (accented letters too). ``.`` and ``-`` stay only
+    BETWEEN letters or digits, so ``"Clause 4.2, form AP-17!"`` gives
+    ``["clause", "4.2", "form", "ap-17"]``.
     """
     re_expresion = r"[^\W_]+(?:[-.][^\W_]+)*"
     return re.findall(re_expresion, text.lower())
@@ -40,14 +37,10 @@ def tokenize(text: str) -> list[str]:
 class BM25Index:
     """An in-memory BM25 index over ``chunk.search_text``. Implements ``Retriever``.
 
-    Requirements:
-      * ``__init__(self, *, k1=1.5, b=0.75)`` starts empty.
-      * ``add(chunks)`` can be called several times; statistics cover everything added so far.
-      * ``search(query, k=5)``:
-          - ``k < 1`` raises ``ValueError``.
-          - Returns the ``k`` best ``SearchHit`` s, highest score first. Ties keep insertion order.
-          - Chunks sharing no term with the query are NOT returned: unlike vector search, a score
-            of zero really means "no match", so an empty result is possible.
+    ``add`` can be called several times; statistics cover everything added so far. ``search``
+    returns the ``k`` best hits, highest first, ties in insertion order. Chunks sharing no term
+    with the query are not returned: unlike vector search, a score of zero really means "no
+    match", so an empty result is possible.
 
     ``search`` does no I/O. It is ``async`` only to satisfy the ``Retriever`` protocol.
     """

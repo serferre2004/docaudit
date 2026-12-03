@@ -1,4 +1,4 @@
-"""The graph's state (provided).
+"""The graph's state.
 
 LangGraph passes this dict from node to node. A node never mutates it: it RETURNS a dict with only
 the keys it changed, and LangGraph merges that into the state. Every merge is saved by the

@@ -1,4 +1,4 @@
-"""JSON logs (provided).
+"""JSON logs.
 
 One JSON object per line: a log collector (Loki, CloudWatch, Datadog) indexes the fields, so you
 can ask "every call for document X" or "p95 latency per model" instead of grepping text.
