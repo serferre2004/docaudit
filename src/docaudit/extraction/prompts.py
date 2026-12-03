@@ -1,6 +1,4 @@
-"""Prompts for extraction and repair.   >>> YOUR TURN: implement this file. <<<
-
-Tests that define "done": tests/extraction/test_prompts.py
+"""Prompts for extraction and repair.
 
 Everything here is a pure function returning our neutral types (``Message`` from
 ``docaudit.llm``), so the same prompts work on every provider and are testable without a model.
@@ -12,6 +10,7 @@ from pydantic import ValidationError
 
 from docaudit.extraction.schemas import Invoice
 from docaudit.llm.types import Message
+from docaudit.security import escape_tags
 
 DOCUMENT_TAG = "document"
 
@@ -47,7 +46,9 @@ def build_extraction_prompt(document: str) -> tuple[str, list[Message]]:
         "- Use null for optional fields that are absent.\n"
         "- Copy numbers exactly as printed."
     )
-    message_content = f"<{DOCUMENT_TAG}>\n{document}\n</{DOCUMENT_TAG}>"
+    message_content = (
+        f"<{DOCUMENT_TAG}>\n{escape_tags(document, [DOCUMENT_TAG])}\n</{DOCUMENT_TAG}>"
+    )
     messages = [Message(role="user", content=message_content)]
     return system_prompt, messages
 
@@ -80,7 +81,7 @@ def build_repair_message(error: str) -> Message:
       * Ask for the full corrected JSON object again, with no prose.
 
     The caller appends the model's bad answer (as an ``assistant`` message) BEFORE this one, so
-    the model sees what it wrote and what was wrong with it. Remember Lesson 1: the model has no
+    the model sees what it wrote and what was wrong with it. The model has no
     memory, the conversation history IS the memory.
     """
     message_content = (
