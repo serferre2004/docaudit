@@ -1,8 +1,6 @@
-"""The auditor's tools.   >>> YOUR TURN: implement the handlers, the ledger and the registry. <<<
+"""The auditor's tools.
 
-Tests that define "done": tests/tools/test_invoice_tools.py
-
-The input models are provided because they are part of the prompt: every ``description`` below
+The input models are part of the prompt: every ``description`` below
 reaches the model. Notice what is NOT an argument: ``check_invoice_totals`` takes nothing, because
 the tool already holds the invoice. Numbers the model doesn't have to retype can't be mistyped.
 """
@@ -115,11 +113,9 @@ def check_invoice_totals(invoice: Invoice) -> dict[str, Any]:
 class FindingLedger:
     """Where findings are written. The one tool that changes something.
 
-    Requirements:
-      * ``record(invoice_number, code, detail)`` stores a ``Finding`` and returns ``True``.
-      * Recording the same ``invoice_number`` and ``code`` again keeps the first one, changes
-        nothing and returns ``False``.
-      * ``findings`` (a property) lists them in the order they were first recorded.
+    ``record`` returns ``True`` for a new finding. Recording the same ``invoice_number`` and
+    ``code`` again keeps the first one and returns ``False``. ``findings`` keeps the order they
+    were first recorded in.
 
     Why idempotent? Models repeat calls, and a retry can resend one. Doing it twice must leave the
     same result as doing it once. Lookups are naturally safe to repeat, writes aren't, so writes
@@ -144,14 +140,10 @@ class FindingLedger:
 def build_audit_registry(erp: ErpData, invoice: Invoice, ledger: FindingLedger) -> ToolRegistry:
     """Wire the five tools above into a registry for auditing ``invoice``.
 
-    Requirements:
-      * Tool names: ``lookup_vendor``, ``get_purchase_order``, ``convert_currency``,
-        ``check_invoice_totals``, ``record_finding``, each with its input model.
-      * Each handler adapts a validated input to the functions above. ``erp``, ``invoice`` and
-        ``ledger`` are captured here, so the model never passes them.
-      * ``record_finding`` returns ``{"recorded": True}`` or, for a repeat,
-        ``{"recorded": False, "reason": "already recorded"}``.
-      * Write each ``description`` for the model: what the tool does, and when to use it.
+    The tools are ``lookup_vendor``, ``get_purchase_order``, ``convert_currency``,
+    ``check_invoice_totals`` and ``record_finding``. ``erp``, ``invoice`` and ``ledger`` are
+    captured here, so the model never passes them. A repeated finding answers
+    ``{"recorded": False, "reason": "already recorded"}``.
     """
 
     def handle_lookup_vendor(args: LookupVendorInput) -> dict[str, Any]:

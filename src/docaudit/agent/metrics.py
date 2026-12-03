@@ -1,4 +1,4 @@
-"""Scoring the workflow's decisions (provided).
+"""Scoring the workflow's decisions.
 
 Not every mistake costs the same:
 

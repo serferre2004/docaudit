@@ -1,6 +1,4 @@
-"""Tracing every model call.   >>> YOUR TURN: implement ``TracingProvider.complete``. <<<
-
-Tests that define "done": tests/observability/test_tracing.py
+"""Tracing every model call.
 
 ``TracingProvider`` wraps any ``LLMProvider`` and has the same shape, so nothing else in the code
 changes: the graph, the extractor and the tool loop still see "a provider". This is the decorator
@@ -12,6 +10,7 @@ inside that block, across ``await`` and into the tasks LangGraph starts. No para
 threaded through the graph, the nodes and the tool loop.
 """
 
+import asyncio
 import logging
 import time
 from collections import defaultdict
@@ -35,7 +34,7 @@ current_document: ContextVar[str | None] = ContextVar("current_document", defaul
 
 @contextmanager
 def track_document(document_id: str) -> Iterator[None]:
-    """Attribute every model call inside this block to ``document_id`` (provided)."""
+    """Attribute every model call inside this block to ``document_id``."""
     token = current_document.set(document_id)
     try:
         yield
@@ -72,7 +71,7 @@ class UsageSummary(BaseModel):
 
 
 class UsageTracker:
-    """In-memory store of calls (provided).
+    """In-memory store of calls.
 
     Enough for one process. With several API workers each would see only its own calls: you'd
     send them to a shared store instead (a table, Prometheus, an OpenTelemetry collector).
@@ -123,16 +122,14 @@ class TracingProvider:
     ) -> LLMResponse:
         """Forward the call unchanged, and record it.
 
-        Requirements:
-          * Pass every argument through to ``inner.complete`` and return its response untouched.
-          * Measure the latency with ``time.perf_counter()`` (wall-clock time can jump), in ms.
-          * Record one ``LLMCall`` in the tracker, with the document from ``current_document``,
-            the model the RESPONSE reports, its usage, and ``cost_usd(..., self.prices)``.
-          * If ``inner`` raises ``LLMError``: record the call anyway (``model`` = ``"unknown"``,
-            empty usage, ``cost_usd`` = 0, ``error`` = the message), then re-raise it. Failed
-            calls are the ones you most need to see.
-          * Log one line per call on ``logger`` (``docaudit.llm``) with ``extra=`` holding the
-            call's fields, so a JSON log formatter can index them. Warning level for errors.
+        * Latency is measured with ``time.perf_counter()`` (wall-clock time can jump), in ms.
+        * One ``LLMCall`` is recorded per call, attributed to ``current_document``, with the
+          model the response reports, its usage and its cost.
+        * A call that raises ``LLMError`` or is cancelled is recorded too, with model
+          ``"unknown"``, empty usage and the error, then re-raised. Failed calls are the ones
+          you most need to see.
+        * Each call is logged on ``docaudit.llm`` with its fields in ``extra``, so a JSON log
+          formatter can index them; failures at warning level.
         """
         start = time.perf_counter()
         try:
@@ -144,7 +141,8 @@ class TracingProvider:
                 response_schema=response_schema,
                 tools=tools,
             )
-        except LLMError as exc:
+        except (LLMError, asyncio.CancelledError) as exc:
+            # A cancelled call (the client hung up) was still sent, and maybe billed: record it.
             call = LLMCall(
                 document_id=current_document.get(),
                 provider=self.name,
@@ -152,7 +150,7 @@ class TracingProvider:
                 usage=Usage(),
                 latency_ms=(time.perf_counter() - start) * 1000,
                 cost_usd=Decimal(),
-                error=str(exc),
+                error="cancelled" if isinstance(exc, asyncio.CancelledError) else str(exc),
             )
             self.tracker.record(call)
             logger.warning("llm_call_failed", extra=call.model_dump(mode="json"))

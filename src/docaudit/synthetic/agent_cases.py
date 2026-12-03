@@ -1,6 +1,6 @@
 """Documents for the approval workflow, each with the decision it should get.
 
-Built on the audit cases of Lesson 4, rendered back to text so the whole pipeline runs:
+Built on the audit cases of ``synthetic.erp``, rendered back to text so the whole pipeline runs:
 extraction, audit and decision. The expected action follows the company policy applied to the
 TRUE invoice:
 
@@ -8,7 +8,7 @@ TRUE invoice:
 * clean, but above ``Policy().auto_approve_limit_usd`` -> ``escalate``;
 * clean and within the limit -> ``approve``.
 
-Two extra cases cover what Lesson 4's exercises found:
+Two extra cases cover known failure modes:
 
 * ``case-20``: a clean invoice in a currency the ERP has no rate for. Nothing is wrong with it,
   but the purchase order amount can't be compared -> ``escalate``.

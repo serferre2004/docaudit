@@ -1,6 +1,4 @@
-"""Splitting documents into retrievable chunks.   >>> YOUR TURN: implement this file. <<<
-
-Tests that define "done": tests/rag/test_chunking.py
+"""Splitting documents into retrievable chunks.
 
 Contracts already have a natural unit: the numbered clause. It is also what a citation has to
 point at, so we split along clauses and only fall back to fixed-size windows when one is too long.
@@ -29,23 +27,16 @@ def chunk_document(
 ) -> list[Chunk]:
     """Return the chunks of ``document``, in reading order.
 
-    Requirements:
-      * ``overlap`` outside ``0 <= overlap < max_chars`` raises ``ValueError``.
-      * One chunk per clause, with ``section`` = its number (``"4.1"``), ``heading`` = the current
-        ``## `` heading without the ``## `` (``"4. Invoicing and Payment"``; empty if none yet)
-        and ``id`` = ``"<doc id>#<section>"``. Copy ``doc_id`` and ``doc_title`` from the document.
-      * Lines after a clause belong to it until the next clause or heading.
-      * Whitespace in ``text`` is normalized: words separated by single spaces.
-      * Non-blank text before the first clause and heading becomes one chunk with
-        ``section="preamble"``. Blank-only documents produce no chunks.
-      * Non-blank text between a heading and its first clause becomes one chunk with
-        ``section="<key>-intro"``, where ``<key>`` is the heading's first word without a trailing
-        ``.`` (``"4-intro"`` for ``"4. Invoicing and Payment"``).
-      * A clause longer than ``max_chars`` becomes several parts, with ids ``"<doc>#<section>-p1"``,
-        ``-p2``... and the same ``section``. Each part:
-          - starts with the previous part's last whole words, as many as fit in
-            ``overlap`` characters, so a sentence cut at the border survives in one piece,
-          - must add new words: splitting always moves forward.
+    * One chunk per clause: ``section`` is its number (``"4.1"``), ``heading`` the current
+      ``## `` heading (``"4. Invoicing and Payment"``) and ``id`` is ``"<doc id>#<section>"``.
+    * Lines after a clause belong to it until the next clause or heading. Whitespace is
+      normalized to single spaces.
+    * Text before the first clause and heading is a ``preamble`` chunk; text between a heading
+      and its first clause is a ``"<key>-intro"`` chunk (``"4-intro"``).
+    * A clause longer than ``max_chars`` is split into parts ``-p1``, ``-p2``... with the same
+      ``section``. Each part starts with the previous part's last whole words, up to ``overlap``
+      characters, and always adds new words.
+    * ``overlap`` outside ``0 <= overlap < max_chars`` raises ``ValueError``.
 
     Why overlap? Without it, a fact straddling a border is in neither part in full.
     """

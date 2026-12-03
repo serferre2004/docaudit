@@ -13,3 +13,5 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uv sync
       - run: make check
+      # Replays the recorded model answers and fails if a metric regressed from the baseline.
+      - run: make eval

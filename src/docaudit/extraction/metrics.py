@@ -1,6 +1,4 @@
-"""Field-level accuracy.   >>> YOUR TURN: implement this file. <<<
-
-Tests that define "done": tests/extraction/test_metrics.py
+"""Field-level accuracy.
 
 "80% of invoices were extracted perfectly" hides everything interesting. "``due_date`` is right
 55% of the time" tells you exactly which prompt rule or schema description to improve.
@@ -14,14 +12,13 @@ from docaudit.extraction.schemas import Invoice, LineItem
 def compare_invoices(expected: Invoice, actual: Invoice | None) -> dict[str, bool]:
     """Return ``{field_name: is_correct}`` for every field of ``Invoice``.
 
-    Requirements:
-      * One key per field in ``Invoice.model_fields``, in that order.
-      * ``actual is None`` means the extraction failed: every field is wrong.
-      * Strings match ignoring surrounding whitespace and case: ``"ACME "`` == ``"acme"``.
-        ``None`` only matches ``None``.
-      * Everything else compares with ``==``. Note that ``Decimal("1.50") == Decimal("1.5")``.
-      * ``line_items`` is ONE field: correct only if both lists have the same length and every
-        item matches field by field (same string rule for ``description``).
+    * Keys follow the order of ``Invoice.model_fields``.
+    * ``actual is None`` means the extraction failed: every field is wrong.
+    * Strings match ignoring surrounding whitespace and case (``"ACME "`` == ``"acme"``), and
+      ``None`` only matches ``None``.
+    * Everything else compares with ``==``, so ``Decimal("1.50") == Decimal("1.5")``.
+    * ``line_items`` is ONE field: correct only if both lists have the same length and every
+      item matches field by field.
     """
     return_dict = {field: False for field in Invoice.model_fields}
     if actual is None:
@@ -59,10 +56,8 @@ def compare_invoices(expected: Invoice, actual: Invoice | None) -> dict[str, boo
 def field_accuracy(pairs: Sequence[tuple[Invoice, Invoice | None]]) -> dict[str, float]:
     """Aggregate ``compare_invoices`` over ``(expected, actual)`` pairs.
 
-    Requirements:
-      * Return ``{field_name: fraction_correct}`` with values between 0.0 and 1.0.
-      * An empty ``pairs`` raises ``ValueError``: an accuracy over nothing is meaningless, and
-        silently returning 0.0 or 1.0 would lie in a report.
+    Returns ``{field_name: fraction_correct}``. An empty ``pairs`` raises ``ValueError``: an
+    accuracy over nothing is meaningless, and 0.0 or 1.0 would lie in a report.
     """
     if pairs is None or len(pairs) == 0:
         raise ValueError("Cannot compute accuracy over an empty list of pairs")
@@ -79,9 +74,7 @@ def field_accuracy(pairs: Sequence[tuple[Invoice, Invoice | None]]) -> dict[str,
 def _compare_strings(expected: str | None, actual: str | None) -> bool:
     """Compare two strings ignoring case and surrounding whitespace.
 
-    Requirements:
-      * ``None`` only matches ``None``.
-      * ``"ACME "`` == ``"acme"``.
+    ``None`` only matches ``None``.
     """
     if expected is None or actual is None:
         return expected is actual

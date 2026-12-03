@@ -1,6 +1,8 @@
 import asyncio
 from typing import Any
 
+from docaudit.llm import FakeProvider
+
 from .helpers import DOC, api, clean_run, flagged_run, make_services
 
 ANA = {"action": "approve", "reviewer": "ana", "note": "Budget confirmed."}
@@ -150,3 +152,28 @@ def make_invoice_json() -> str:
     from ..agent.helpers import make_invoice
 
     return make_invoice().model_dump_json()
+
+
+# --- retrying -----------------------------------------------------------------------
+
+
+async def test_a_run_that_died_half_way_can_be_retried() -> None:
+    fake = FakeProvider(replies=clean_run()[:1])  # extraction, then an outage in the audit
+    async with api(make_services(fake=fake)) as client:
+        assert (await client.post("/documents", json=submit())).status_code == 503
+        fake.replies.extend(clean_run()[1:])  # the model is back
+        response = await client.post("/documents/doc-1/retry")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "done"
+    assert body["record"]["action"] == "approve"
+    assert [e["step"] for e in body["record"]["trail"]] == ["extract", "audit", "decide", "record"]
+    extractions = [c for c in fake.calls if c.messages[0].content.startswith("<document>")]
+    assert len(extractions) == 1, "the finished extraction is not run again"
+
+
+async def test_only_a_running_document_can_be_retried() -> None:
+    async with api(make_services(*clean_run())) as client:
+        assert (await client.post("/documents/doc-1/retry")).status_code == 404
+        await client.post("/documents", json=submit())
+        assert (await client.post("/documents/doc-1/retry")).status_code == 409

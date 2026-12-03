@@ -1,4 +1,4 @@
-"""Types for the approval workflow (provided).
+"""Types for the approval workflow.
 
 The workflow ends every document in one of two final actions, ``approve`` or ``flag``. The third
 action, ``escalate``, is never final: it means "a human has to choose", and the graph waits until

@@ -37,6 +37,17 @@ from docaudit.agent import (
     thread_config,
 )
 from docaudit.config import Settings, get_settings
+from docaudit.evals import (
+    BASELINE,
+    MODES,
+    REPORT,
+    RULES,
+    SUITES,
+    EvalReport,
+    Mode,
+    check_gate,
+    run_evals,
+)
 from docaudit.extraction import (
     ExtractionError,
     Invoice,
@@ -44,7 +55,7 @@ from docaudit.extraction import (
     compare_invoices,
     field_accuracy,
 )
-from docaudit.llm import LLMError, Message, create_provider
+from docaudit.llm import CassetteMiss, LLMError, Message, create_provider
 from docaudit.rag import (
     AnswerError,
     BM25Index,
@@ -449,6 +460,48 @@ async def _agent_eval(seed: int, provider_name: str | None, limit: int | None) -
     return 0
 
 
+async def _eval_run(suites: list[str], mode: Mode, seed: int, limit: int | None, out: Path) -> int:
+    try:
+        report = await run_evals(_settings(None), suites, mode=mode, seed=seed, limit=limit)
+    except (LLMError, CassetteMiss, FileNotFoundError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    report.save(out)
+    print(f"\nmodels: {', '.join(report.models) or '-'}")
+    for name, value in report.metrics.items():
+        print(f"  {name:<36} {value:g}")
+    print(f"report written to {out}")
+    return 0
+
+
+def _eval_gate(report_path: Path, baseline_path: Path) -> int:
+    if not report_path.exists():
+        print(f"error: no report at {report_path}. Run the evals first.", file=sys.stderr)
+        return 1
+    if not baseline_path.exists():
+        print(
+            f"error: no baseline at {baseline_path}. Review a report, then promote it with "
+            "`make eval-baseline`.",
+            file=sys.stderr,
+        )
+        return 1
+    current = EvalReport.load(report_path).metrics
+    baseline = EvalReport.load(baseline_path).metrics
+    violations = check_gate(current, baseline, RULES)
+    failed = {v.metric for v in violations}
+    for rule in RULES:
+        base = baseline.get(rule.metric)
+        now = current.get(rule.metric)
+        status = "FAIL" if rule.metric in failed else "ok"
+        base_text = "-" if base is None else f"{base:g}"
+        now_text = "-" if now is None else f"{now:g}"
+        print(f"{status:<4} {rule.metric:<30} baseline={base_text:<10} now={now_text}")
+    for violation in violations:
+        print(f"  {violation.kind}: {violation.metric}: {violation.detail}", file=sys.stderr)
+    print("gate: " + ("FAILED" if violations else "passed"))
+    return 1 if violations else 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="docaudit")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -521,6 +574,17 @@ def main() -> None:
     agent_eval.add_argument("--provider", choices=PROVIDERS)
     agent_eval.add_argument("--limit", type=int)
 
+    eval_run = sub.add_parser("eval-run", help="run the eval suites and write a report")
+    eval_run.add_argument("--mode", choices=MODES, default="replay")
+    eval_run.add_argument("--suites", default=",".join(SUITES), help="comma-separated")
+    eval_run.add_argument("--seed", type=int, default=0)
+    eval_run.add_argument("--limit", type=int, help="first N cases only (not for the gate)")
+    eval_run.add_argument("--out", type=Path, default=REPORT)
+
+    eval_gate = sub.add_parser("eval-gate", help="fail if the report regressed from the baseline")
+    eval_gate.add_argument("--report", type=Path, default=REPORT)
+    eval_gate.add_argument("--baseline", type=Path, default=BASELINE)
+
     args = parser.parse_args()
     match args.command:
         case "ask":
@@ -553,4 +617,12 @@ def main() -> None:
             code = asyncio.run(_agent_history(args.case, args.seed))
         case "agent-eval":
             code = asyncio.run(_agent_eval(args.seed, args.provider, args.limit))
+        case "eval-run":
+            suites = [name.strip() for name in args.suites.split(",") if name.strip()]
+            unknown = sorted(set(suites) - set(SUITES))
+            if unknown:
+                parser.error(f"unknown suites {unknown}; choose from {list(SUITES)}")
+            code = asyncio.run(_eval_run(suites, args.mode, args.seed, args.limit, args.out))
+        case "eval-gate":
+            code = _eval_gate(args.report, args.baseline)
     raise SystemExit(code)
