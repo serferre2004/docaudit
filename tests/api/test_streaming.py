@@ -57,3 +57,12 @@ async def test_a_stream_that_loses_the_race_does_not_run_the_document_again() ->
     assert parse_sse("".join(first))[-1][0] == "done"
     assert [name for name, _ in second] == ["error"]
     assert services.tracker.summary("doc-1").calls == 5
+
+
+async def test_a_model_outage_mid_stream_ends_with_an_error_event() -> None:
+    async with api(make_services(*clean_run()[:1])) as client:  # extraction, then an outage
+        response = await client.post("/documents/stream", json=BODY)
+    assert response.status_code == 200, "the status went out with the first byte"
+    events = parse_sse(response.text)
+    assert [name for name, _ in events] == ["step", "error"]
+    assert "unavailable" in events[-1][1]["detail"]

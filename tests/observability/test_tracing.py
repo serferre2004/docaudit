@@ -92,3 +92,22 @@ async def test_closing_the_tracer_closes_the_provider() -> None:
     async with provider:
         pass
     assert fake.closed
+
+
+async def test_a_cancelled_call_is_recorded_too() -> None:
+    import asyncio
+
+    class Hangs(FakeProvider):
+        async def complete(self, *args: object, **kwargs: object) -> LLMResponse:  # type: ignore[override]
+            await asyncio.sleep(10)
+            raise AssertionError("unreachable")
+
+    tracker = UsageTracker()
+    traced = TracingProvider(Hangs(replies=[]), tracker)
+    task = asyncio.create_task(traced.complete([Message(role="user", content="hi")]))
+    await asyncio.sleep(0)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    (call,) = tracker.calls_for(None)
+    assert call.error == "cancelled"

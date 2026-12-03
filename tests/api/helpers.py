@@ -37,11 +37,16 @@ def flagged_run() -> list[str | LLMResponse]:
 
 
 def make_services(
-    *replies: str | LLMResponse, limit: int = 3000, api_key: str | None = None
+    *replies: str | LLMResponse,
+    limit: int = 3000,
+    api_key: str | None = None,
+    fake: FakeProvider | None = None,
 ) -> Services:
-    fake = FakeProvider(
-        replies=list(replies), usage_per_call=Usage(input_tokens=10, output_tokens=5)
-    )
+    """Services on a ``FakeProvider``. Pass ``fake`` to keep a handle and script it later."""
+    if fake is None:
+        fake = FakeProvider(
+            replies=list(replies), usage_per_call=Usage(input_tokens=10, output_tokens=5)
+        )
     tracker = UsageTracker()
     nodes = AuditNodes(
         TracingProvider(fake, tracker, PRICES),

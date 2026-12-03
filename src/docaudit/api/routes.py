@@ -1,6 +1,4 @@
-"""The document endpoints.   >>> YOUR TURN: implement the four handlers. <<<
-
-Tests that define "done": tests/api/test_routes.py and tests/api/test_streaming.py
+"""The document endpoints.
 
     POST /documents                  run a document until it is done or waits for a human
     POST /documents/stream           the same, sending each step as it finishes (SSE)
@@ -16,7 +14,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 from fastapi.responses import StreamingResponse
 
-from docaudit.agent import HumanDecision, resume_document, run_document
+from docaudit.agent import HumanDecision, resume_document, run_document, thread_config
 from docaudit.api.auth import require_api_key
 from docaudit.api.deps import ServicesDep
 from docaudit.api.schemas import DOCUMENT_ID_PATTERN, DocumentView, SubmitDocument
@@ -100,7 +98,7 @@ async def review_document(
 
     Requirements:
       * ``404`` if the document is unknown; ``409`` if it isn't waiting for a human.
-      * Two reviewers at once must not both win (Lesson 5, exercise E): ``409`` if the lock is
+      * Two reviewers at once must not both win: ``409`` if the lock is
         held, and check the status INSIDE the lock, so the second one sees ``done``.
       * ``resume_document`` and return the view.
     """
@@ -115,6 +113,30 @@ async def review_document(
             raise _conflict(f"Document {document_id} isn't waiting for human")
         await resume_document(services.graph, document_id, human)
         # Read it back while still holding the lock, so the answer is this review's result.
+        view = await load_view(services, document_id)
+    assert view is not None
+    return view
+
+
+@router.post("/{document_id}/retry")
+async def retry_document(document_id: DocumentIdPath, services: ServicesDep) -> DocumentView:
+    """Finish a run that died half way (model outage, client gone) from its last checkpoint.
+
+    Only ``running`` documents can be retried: ``done`` needs nothing, and a document waiting for
+    a human needs a review. The nodes that already finished are not run again: ``ainvoke(None)``
+    resumes the thread where its last checkpoint left it.
+    """
+    lock = services.locks.lock_for(document_id)
+    if lock.locked():
+        raise _conflict(f"Document {document_id} is locked")
+    async with lock:
+        view = await load_view(services, document_id)
+        if view is None:
+            raise _not_found(document_id)
+        if view.status != "running":
+            raise _conflict(f"Document {document_id} is {view.status}, nothing to retry")
+        with track_document(document_id):
+            await services.graph.ainvoke(None, thread_config(document_id))
         view = await load_view(services, document_id)
     assert view is not None
     return view
